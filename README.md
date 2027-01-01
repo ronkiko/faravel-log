@@ -1,11 +1,14 @@
 # Faravel Log
 
 A single-page demonstration of an append-only event journal using **Faravel
-BaaS Shared Signing**. Future address: https://dapps.faravel.app/log/.
+BaaS Shared Signing**. Live address: https://dapps.faravel.app/log/.
 English by default; Russian optional. Independent Go standard-library backend,
 native HTML/CSS/JS, no frontend framework, wallet connection or app private key.
 
-**Local candidate only. No VPS deployment, live scope change or chain write.**
+**Active on the Faravel Alpha chain (10005).** Production browser registration,
+canonical receipt, independent public RPC/contract-state verification, same-ID
+retry, receipt import/comparison and Log-only restart passed. See
+[ACCEPTANCE.md](ACCEPTANCE.md#production-activation).
 
 ## Try locally
 
@@ -89,7 +92,7 @@ curl --fail-with-body "https://dapps.faravel.app/log/api/records/$ID"
 
 The event above is a public test string, not a secret. For sensitive local
 material use stdin instead of shell arguments: `python3 scripts/event.py < event.txt`.
-The public URL is a proposal until activation.
+The public URL is active; the demo is intentionally quota-limited.
 
 POST returns HTTP 202 with `record.status=pending`, possibly a hash; it is
 **never** proof of inclusion. GET returns `pending`, `confirmed` or `reverted`.
@@ -116,7 +119,8 @@ curl --fail-with-body https://blockchain.faravel.app/api/transactions \
 
 Obtain the selector from `contract.json`, not from this placeholder. The
 operator must separately approve the exact address/selector/runtime-hash
-scope. Select Shared in Wallet and use an explicitly signing-enabled key.
+scope. Use the application's Shared project and an explicitly signing-enabled
+key bound to that project; account UI preferences do not select signing authority.
 Use the returned hash with `eth_getTransactionReceipt`, then verify status and
 canonical inclusion. HTTP 200 `submitted` or 202 `uncertain` is not confirmation.
 See the [current API contract](https://github.com/ronkiko/user-node/blob/rc3/docs/baas-signing.md)

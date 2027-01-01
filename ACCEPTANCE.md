@@ -122,3 +122,44 @@ flow. This app has **zero Go module dependencies**.
   and continuous RPC safety checks. No such effects were attempted here.
 - The Alpha chain is resettable. This is not a durable production audit log,
   identity proof, independent finality verifier or high-throughput IoT service.
+
+## Production activation
+
+2027-01-02 local checkpoint; chain receipts use UTC (2027-01-01).
+**Live: https://dapps.faravel.app/log/**. Director authorized deployment, exact
+Shared scope addition, the disclosed brief Gateway restart and live test.
+This engineering result is not Director acceptance or a maturity-stage change.
+
+Ordinary existing-account authorization received through the temporary
+same-origin connection page. Existing Log/Shared project retained; temporary
+Default/Managed deployment key revoked. No new BaaS accounts/projects, mode
+changes, auth-state edits or app private key. Seven focused onboarding tests,
+HTTP/CSP/cross-site guards and production Chromium anonymous-denial PASS.
+
+| Evidence | Actual result |
+| --- | --- |
+| Chain / genesis | `10005` / `0xaafe701401ded390969e1a3fc85f735ebf46dbbd3c8529fa6b30665e5c0e5d68` |
+| Contract | `0x507ed2b368c7B9B5edEe829E9F4bc165A931C1b0` |
+| Deployment transaction | `0xff0d166b7919fd2865112a00b3b596d00a35e5c682ecd2d1191f7a648ff6a494`, successful canonical receipt, exact artifact runtime |
+| Record selector / runtime Keccak | `0xb5c645bd` / `0x32ce9c9e3209aabd27544f5c96627ca56547148cbd5f15f54a085426dc64fee8` |
+| App executable SHA-256 | `1df8a12bfc02577a42780467db72042ee6f5cb85c391418e12e8ad5febd125a0` |
+| Browser record ID | `7c57011d-9103-4b85-9a6e-75374ea0865f` |
+| Record transaction | `0x48f517799c92c0f34c63e3f8543ffb1a941077f49cbc6a16df01d13af03862b8` |
+| Canonical block / UTC time | **14895**, `2027-01-01T21:40:31Z` |
+| Independent public RPC | status **1**, effective gas price **0**, exact Shared sender, contract/calldata, canonical inclusion, `recordedAt` equals block timestamp |
+| Shared sender | `0xE4AD1d5BbD5F3f92b68DbD0Ef58d4cedfb6a3E30` |
+| Public Chromium | actual registration → pending → confirmed; EN/RU, 390px, tab recovery PASS |
+| Receipt | real file import, exact-event match and mismatch, fresh canonical confirmation PASS |
+| Public HTTP retry | same ID/body retains exact hash; changed body **409**; one Log project signing record |
+| Log-only restart | retained same ID/hash and canonical confirmation; unrelated process identities unchanged |
+| Health / isolation | Log page/live/ready and Proof **200**; native configurator check/Service Identity Gate PASS; public RPC **10/10** |
+| Protected state | **11/11** designated file hashes retained through activation and Log restart |
+
+Scope applied via native installed configurator, preserving the original rule
+and exact platform component selection. Only Gateway underwent the authorized
+scope-related restart. Wallet **91252**, Proof **72031**, User **41333**, Nginx
+**57369** retained process/start identities; Gateway became **93885**.
+Log enabled and running as its own unprivileged OS service; backend credential
+root-only through systemd LoadCredential. Temporary onboarding service stopped,
+temporary online route removed, protected recovery evidence retained.
+The app remains a small quota-limited Alpha demonstration; chain history may reset.

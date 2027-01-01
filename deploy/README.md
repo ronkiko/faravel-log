@@ -1,10 +1,43 @@
-# /log/ activation proposal — NOT EXECUTED
+# /log/ deployment
 
-The future URL is https://dapps.faravel.app/log/. These are reviewable candidate
-assets, not an alternate Faravel node deployer or permission to operate VPS2.
+The live URL is https://dapps.faravel.app/log/. These application assets are
+not an alternate Faravel node deployer or permission for unrelated operations.
 Log is a separate application, independent of Proof and the Blockchain runtime.
 
-## Separate approvals required
+## Active production contract
+
+The Director approved bounded Log installation, public-API contract deployment,
+the exact additional Shared rule, the necessary brief Gateway restart and a live
+registration check. Ordinary account authorization was received through the
+temporary same-origin `/faravel-log-connect/` page. Its credentials never
+returned to the browser; no cookie was exported.
+
+- Existing **Faravel Log / Shared** project: permanent backend signing key.
+- Existing **Default / Managed** project: temporary contract-deployment key,
+  revoked after canonical receipt/runtime verification.
+- No new BaaS account/project, existing-key transfer, project-mode change,
+  account-state edit, application private key or BaaS architecture change.
+- Contract on chain **10005**:
+  `0x507ed2b368c7B9B5edEe829E9F4bc165A931C1b0`.
+- Selector `0xb5c645bd`; runtime Keccak-256
+  `0x32ce9c9e3209aabd27544f5c96627ca56547148cbd5f15f54a085426dc64fee8`.
+- Existing Shared rule retained. Scope applied through the installed native
+  `configure.sh reconfigure --shared-calls … --yes`, not a manual Gateway edit.
+- Onboarding service stopped and its temporary Nginx route removed by native
+  reconfiguration. Credential/receipt recovery state remains protected.
+- Separate `faravel-log.service` is enabled. Only Log restarted for its own
+  persistence check; Wallet/Proof/User and Nginx process identities retained.
+
+`scripts/connect.py` is a narrowly scoped one-time onboarding helper, not a
+general account-management endpoint. It requires the actual existing account
+session and rejects anonymous, foreign-account and cross-site requests.
+Do not re-enable it for routine app operation.
+
+## Historical pre-Projects proposal (superseded)
+
+The following original review list predates project-bound keys. Its separate
+Free-account requirement is superseded by the existing Shared project above;
+it is not a current deployment instruction.
 
 1. Review candidate/QA and the API mode-selection limitation in ACCEPTANCE.md.
 2. Approve one deployment transaction on the selected Alpha chain using the
@@ -56,6 +89,6 @@ Keep Log journal/credentials and any chain records. An included transaction
 cannot be rolled back by stopping the app. Do not remove/rewrite Shared rules,
 restore Gateway/Wallet state, or restart unrelated services as an implicit repair.
 
-The systemd/Nginx assets have not been exercised on VPS2. Native host validation,
-SELinux policy baseline, exact candidate receipt and live safety checks remain
-separate activation gates.
+The systemd/Nginx assets are now exercised on VPS2; host SELinux is already
+Disabled and was not changed. Native configurator check, live health, exact
+runtime/receipt and protected-state checks passed; see production acceptance.
