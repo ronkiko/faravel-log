@@ -1,0 +1,124 @@
+# Faravel Log — local candidate acceptance
+
+2027-01-01. **QA Plus: local candidate PASS. Not deployed or live-approved.**
+Single-agent implementation and focused QA; no Proof or runtime source changes.
+
+## Actual integration
+
+Inputs: unmodified User Node `a324032ae5013d766411a58904ed80f56cef1fb1`,
+Go 1.26.0, solc **0.8.35+commit.47b9dedd**, optimizer / Paris,
+unmodified Besu **26.12.1**, JDK **25.0.3**, installed headless Chromium.
+An unrelated pre-existing `user-node/docs/wallet-storage.md` edit was preserved.
+
+The final lab generated its own one-validator QBFT chain **1337**, synthetic
+validator/Managed/Shared custody, accounts and signing-enabled credentials.
+Real Wallet SQLite + Unix HTTP, real Gateway signing journal + HTTP API, real
+EVM execution; no mocked confirmations. Gateway bootstrap used existing
+test fixtures through a temporary Go overlay, not production signup or VPS
+configuration. Shared rule existed only in that test process.
+
+| Evidence | Final local result |
+|---|---|
+| Contract | `0xb2BDc019C2f295F9E61b6a963DA14748B915eB56` |
+| Actual Shared signer | `0x15e8a09E63cC3be0108Bd33CdE9fC2C3Fae67587` |
+| Browser event | block **16**, `2027-01-01T08:20:56Z` |
+| Browser tx | `0xd548eb90296afe9224344e1dc92d9d6bc9abc9f06c90516c5fef5d39340d54fa` |
+| curl event | block **18**, `2027-01-01T08:20:58Z` |
+| curl tx | `0xdb7a2c2b41e35c8114689d1f07509ccdef19b5bd746280897177292684d5a5a8` |
+
+Both receipts: successful, zero effective gas price, correct Shared sender.
+The harness independently read both `recordedAt(bytes32)` values and receipts
+through real RPC. Exactly **two Shared journal reservations/executions**:
+browser and curl. The separate deployment used a local Managed account; the
+Log process had only the backend bearer, never an application private key.
+
+### Checks and actual results
+
+- `GOCACHE=/tmp/opencode/go-cache make test`: **8 Go tests PASS**;
+  `go vet ./...`, `node --check web/app.js` PASS.
+- `GOCACHE=/tmp/opencode/go-cache go test -race -v ./...`:
+  **8 PASS, 0 FAIL, 0 SKIP**, 2.120 s package time.
+- `scripts/lab.py`: **1 integration test PASS**, 10.881 s package time.
+  Actual browser event → pending (no premature confirmation) → canonical
+  receipt/block/time/hash; English/Russian active results; 390px mobile viewport
+  without overflow; receipt export action, imported receipt comparison with
+  matching and changed event; tab reload recovery; curl original retry with
+  identical hash; changed-body **409**; backend restart retained the same
+  request/hash/confirmation; no second Shared execution on retries.
+- Empty Shared scope refused the real signing request **403** before the rule
+  was restored in the test fixture.
+- Focused negatives: invalid/extra/oversized-format input, cross-origin/Host
+  rejection, idempotency conflict, public registration/read limits, exclusive
+  writer, corrupt state, changed deployment identity, wrong signing mode,
+  RPC budget, lost acknowledgement retaining durable pending intent, missing
+  receipt invalidating a previously cached confirmation.
+- Static Linux binary build PASS. Generated contract artifact reproduced with
+  the stated compiler. Browser and Python SHA-256 calculations matched.
+- `python3 scripts/check_deploy.py`: isolated Nginx configuration syntax **PASS**,
+  without starting/reloading a service. Workstation Nginx printed its default
+  error-log permission warning before successfully validating the custom config.
+- `systemd-analyze verify deploy/faravel-log.service` was **not a native PASS**:
+  candidate `/opt/faravel-log/current/faravel-log` is intentionally not installed;
+  this workstation also reports unrelated netplan/snapd unit diagnostics.
+  Native unit activation remains a separate host gate.
+
+Ignored local evidence: `artifacts/lab/acceptance.log`, `browser-confirmed.json`,
+`curl.json`, `browser-receipt.json`, `mobile-ru.png`, and local Besu/Chromium logs.
+Synthetic temporary services/data/keys were stopped and removed. These are
+local test addresses, not candidate production deployment identities.
+
+Early lab attempts failed in the browser harness: Chrome exposed its extension
+target before the page target, and navigation replaced the initial execution
+context. The harness now selects a page, disables extensions, and waits for
+the committed app document. The final actual scenario passed; those failures
+were not skipped or hidden behind a fixture confirmation.
+
+## BaaS developer experience
+
+**What works well:** a normal backend can submit one small JSON body to
+`/api/transactions`, with its existing bearer, a stable request ID and no
+private-key library, nonce allocator or transaction encoder. BaaS owns custody,
+signing, durable retries and nonce recovery. Ordinary `/rpc` reads complete the
+flow. This app has **zero Go module dependencies**.
+
+**Observed integration difficulties / product follow-ups (not implemented):**
+
+1. **Shared is account selection, not a request constraint.** The key must have
+   `signing:true`; Wallet's saved mode determines signing. A developer cannot
+   require `mode=shared` atomically in the signing request, and the mode endpoint
+   is session-authenticated rather than bearer-readable. A paid account
+   accidentally selected Managed could sign before this app detects the returned
+   mode/signer. Candidate deployment therefore requires a dedicated **Free**
+   account (Managed writes forbidden), Shared selected, no plan upgrades/sharing.
+   An optional expected-mode/expected-signer precondition would make integrations
+   safer. This limitation is disclosed, not bypassed with a private key.
+2. **A new demo is not immediately permissionless.** Shared defaults deny, and
+   the operator must first deploy/review the contract, checksum its address,
+   compile the selector and runtime Keccak hash, then approve the exact tuple.
+   Real empty-scope refusal was 403. No live scope was expanded in this task.
+3. **`submitted` is not confirmed.** The app must implement receipt polling,
+   execution-status validation, canonical block/inclusion and transaction binding.
+   There is no combined confirmation endpoint/webhook/SDK in this flow. This is
+   doable with ordinary RPC but substantially more code than the signing POST.
+4. **Stable retry material must precede the network call.** Both HTTP errors and
+   lost acknowledgements can mean a retained send. Persist ID, exact body and
+   the receipt salt before sending. Do not generate a new UUID after a timeout.
+   An app-side missing hash needs an explicit same-ID retry; BaaS may already
+   have completed it in its independent reconciler.
+5. **Quotas are layered.** Public app quota, BaaS request budget, account signing
+   allowance and Shared global allowance can fail independently. Even same-ID
+   API retries consume request budget. An eventual metadata endpoint with mode,
+   reviewed methods and remaining limits would reduce manual onboarding.
+6. **ABI/calldata is still the caller's responsibility.** This example needs
+   only one selector and one bytes32 argument, so it avoids a large EVM SDK.
+   Production integrations need documented encoding/receipt-binding examples.
+
+## Remaining gates
+
+- Director review/acceptance of this local candidate and mode-selection caveat.
+- Separate approved chain deployment and Shared scope expansion; exact production
+  chain/genesis/contract/runtime/signer evidence and protected backend credential.
+- VPS2/native systemd and additive Nginx activation, with existing application
+  and continuous RPC safety checks. No such effects were attempted here.
+- The Alpha chain is resettable. This is not a durable production audit log,
+  identity proof, independent finality verifier or high-throughput IoT service.

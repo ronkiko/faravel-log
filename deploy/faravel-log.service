@@ -1,0 +1,36 @@
+[Unit]
+Description=Faravel Log demonstration
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=faravel-log
+Group=faravel-log
+WorkingDirectory=/var/lib/faravel-log
+EnvironmentFile=/etc/faravel-log/settings
+Environment=LOG_API_KEY_FILE=/run/credentials/faravel-log.service/api-key
+LoadCredential=api-key:/etc/faravel-log/api-key
+ExecStart=/opt/faravel-log/current/faravel-log
+StateDirectory=faravel-log
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryMax=128M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

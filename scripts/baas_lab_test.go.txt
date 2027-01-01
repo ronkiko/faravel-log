@@ -1,0 +1,93 @@
+// Test-only overlay into user-node, never a tracked source modification.
+package api
+
+import (
+ "context"
+ "encoding/json"
+ "net"
+ "net/http"
+ "net/http/httptest"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "strings"
+ "testing"
+ "time"
+)
+
+func TestFaravelLogLab(t *testing.T) {
+ root:=os.Getenv("FARAVEL_LOG_ROOT")
+ endpoint:=os.Getenv("FARAVEL_SIGNING_LOCAL_BESU")
+ if root=="" || endpoint!="http://127.0.0.1:18546" {t.Fatal("isolated lab inputs required")}
+ f:=newConfigFixture(t);f.config.ChainID=1337
+ _,socket:=startWalletService(t,t.TempDir());f.config.WalletSocket=socket
+ gateway,err:=New(f.config,"log-lab",endpoint,nil,nil);if err!=nil{t.Fatal(err)};defer gateway.Close()
+ if err=gateway.settings.set(false);err!=nil{t.Fatal(err)}
+ ctx,cancel:=context.WithTimeout(context.Background(),150*time.Second);defer cancel()
+ var chain string
+ if err=gateway.signingRPC(ctx,"eth_chainId",[]any{},&chain);err!=nil || chain!="0x539"{t.Fatal("chain guard",err)}
+ _,owner,err:=gateway.auth.create(newTestIdentity("log-lab-deployer"));if err!=nil{t.Fatal(err)}
+ gateway.auth.mutex.Lock();stored:=gateway.auth.accounts[owner.ID];stored.Plan=planStandard;gateway.auth.accounts[owner.ID]=stored;gateway.auth.mutex.Unlock()
+ if err=gateway.signing.setMode(owner.ID,"managed");err!=nil{t.Fatal(err)}
+ _,deployKey,err:=gateway.keys.create(owner.ID,"deployer",nil,true);if err!=nil{t.Fatal(err)}
+ data,err:=os.ReadFile(filepath.Join(root,"contract.json"));if err!=nil{t.Fatal(err)}
+ var artifact struct{Bytecode,Runtime string;Selectors map[string]string};if err=json.Unmarshal(data,&artifact);err!=nil{t.Fatal(err)}
+ input,_:=json.Marshal(signingInput{Data:artifact.Bytecode,Gas:500000})
+ out:=signAttempt(gateway.Handler(),deployKey,"log-lab-deploy",string(input));if out.Code!=200{t.Fatal(out.Code,out.Body)}
+ var deployment struct{Hash string};json.Unmarshal(out.Body.Bytes(),&deployment)
+ var receipt map[string]any
+ for i:=0;i<100;i++{
+  if err=gateway.signingRPC(ctx,"eth_getTransactionReceipt",[]any{deployment.Hash},&receipt);err!=nil{t.Fatal(err)}
+  if receipt!=nil{break};time.Sleep(100*time.Millisecond)
+ }
+ if receipt==nil || receipt["status"]!="0x1"{t.Fatal("deployment failed",receipt)}
+ to:=checksumForTest(receipt["contractAddress"].(string))
+ gateway.config.SharedCalls=[]SharedCall{{To:to,Selector:"0x"+artifact.Selectors["record(bytes32)"],CodeHash:rawHash(t,artifact.Runtime)}}
+ _,account,err:=gateway.auth.create(newTestIdentity("log-lab-shared"));if err!=nil{t.Fatal(err)}
+ _,key,err:=gateway.keys.create(account.ID,"log-backend",nil,true);if err!=nil{t.Fatal(err)}
+ shared,err:=gateway.wallet.Shared(ctx);if err!=nil{t.Fatal(err)}
+ // Real denial before the reviewed rule exists; no reservation/chain effect.
+ allowed:=gateway.config.SharedCalls;gateway.config.SharedCalls=nil
+ probe,_:=json.Marshal(signingInput{To:to,Data:"0x"+artifact.Selectors["record(bytes32)"]+strings.Repeat("a",64),Gas:100000})
+ denied:=signAttempt(gateway.Handler(),key,"scope-negative",string(probe))
+ if denied.Code!=403{t.Fatal("empty scope accepted",denied.Code)}
+ gateway.config.SharedCalls=allowed
+ server:=httptest.NewServer(gateway.Handler());defer server.Close()
+ var genesis struct{Hash string};if err=gateway.signingRPC(ctx,"eth_getBlockByNumber",[]any{"0x0",false},&genesis);err!=nil{t.Fatal(err)}
+ temp:=t.TempDir();keyFile:=filepath.Join(temp,"api-key");if err=os.WriteFile(keyFile,[]byte(key),0600);err!=nil{t.Fatal(err)}
+ listener,err:=net.Listen("tcp","127.0.0.1:0");if err!=nil{t.Fatal(err)};address:=listener.Addr().String();listener.Close()
+ env:=append(os.Environ(),"LOG_LISTEN="+address,"LOG_ORIGIN=http://"+address,"LOG_BAAS_URL="+server.URL,"LOG_API_KEY_FILE="+keyFile,
+  "LOG_CONTRACT="+to,"LOG_SHARED_SIGNER="+shared.Address,"LOG_CHAIN_ID=0x539","LOG_GENESIS_HASH="+genesis.Hash,"LOG_STATE="+filepath.Join(temp,"state"))
+ start:=func()*exec.Cmd{
+  cmd:=exec.Command(filepath.Join(root,"faravel-log"));cmd.Env=env
+  cmd.Stdout=os.Stdout;cmd.Stderr=os.Stderr;if err:=cmd.Start();err!=nil{t.Fatal(err)}
+  for i:=0;i<100;i++{resp,e:=http.Get("http://"+address+"/log/health/live");if e==nil{resp.Body.Close();if resp.StatusCode==200{return cmd}};time.Sleep(100*time.Millisecond)}
+  cmd.Process.Kill();t.Fatal("app startup timeout");return nil
+ }
+ cmd:=start();defer func(){cmd.Process.Kill();cmd.Wait()}()
+ journey:=exec.Command("python3",filepath.Join(root,"scripts/journey.py"),"http://"+address)
+ journey.Env=append(os.Environ(),"LOG_LAB_ARTIFACTS="+filepath.Join(root,"artifacts/lab"))
+ journey.Stdout=os.Stdout;journey.Stderr=os.Stderr
+ if err=journey.Run();err!=nil{t.Fatal(err)}
+ cmd.Process.Kill();cmd.Wait();cmd=start()
+ // A fresh process must retain exactly the same request/hash.
+ verify:=exec.Command("python3",filepath.Join(root,"scripts/journey.py"),"http://"+address,"--restart")
+ verify.Stdout=os.Stdout;verify.Stderr=os.Stderr
+ if err=verify.Run();err!=nil{t.Fatal(err)}
+ records:=signingRecordsForTest(t,gateway.signing)
+ sharedCount:=0
+ for _,r:=range records{if r.Mode=="shared"{sharedCount++;if !strings.EqualFold(r.Signed.Address,shared.Address){t.Fatal("unexpected signer")}}}
+ if sharedCount!=2{t.Fatalf("expected browser + curl, got %d",sharedCount)}
+ // Independently verify each commitment in actual contract state and the
+ // zero-fee canonical receipts, not only the app's JSON response.
+ for _,name:=range []string{"browser-confirmed.json","curl.json"}{
+  data,err:=os.ReadFile(filepath.Join(root,"artifacts/lab",name));if err!=nil{t.Fatal(err)}
+  var saved struct{Commitment string `json:"commitment"`;Hash string `json:"transaction_hash"`}
+  if err=json.Unmarshal(data,&saved);err!=nil{t.Fatal(err)}
+  var at string
+  if err=gateway.signingRPC(ctx,"eth_call",[]any{map[string]any{"to":to,"data":"0x"+artifact.Selectors["recordedAt(bytes32)"]+strings.TrimPrefix(saved.Commitment,"0x")},"latest"},&at);err!=nil || strings.Trim(at,"0x")==""{t.Fatal("missing on-chain commitment",at,err)}
+  var receipt map[string]any
+  if err=gateway.signingRPC(ctx,"eth_getTransactionReceipt",[]any{saved.Hash},&receipt);err!=nil || receipt["status"]!="0x1" || receipt["effectiveGasPrice"]!="0x0" || !strings.EqualFold(receipt["from"].(string),shared.Address){t.Fatal("receipt",receipt,err)}
+ }
+ t.Logf("PASS: actual Wallet + Gateway + Besu/QBFT chain 1337; contract %s; Shared %s; %d Shared executions; restart retained",to,shared.Address,sharedCount)
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Faravel Log</title>
+  <link rel="stylesheet" href="/log/style.css">
+  <script src="/log/app.js" defer></script>
+</head>
+<body><main>
+  <header><a class="brand" href="/log/">Faravel Log</a><button id="language" class="text-button" aria-label="Switch language">RU</button></header>
+  <h1 data-t="title">An event. A permanent record.</h1>
+  <p class="intro" data-t="intro">Try a blockchain event log. No wallet. No private keys to manage.</p>
+  <label for="event" data-t="event">Test event</label>
+  <textarea id="event" rows="4" maxlength="2048" placeholder="sensor-7: temperature 21.4 C"></textarea>
+  <p class="hint" data-t="privacy">The text stays in your browser. Only its salted fingerprint goes on-chain. Do not enter secrets.</p>
+  <button id="register" class="primary" data-t="register">Register event</button>
+  <section id="result" hidden aria-live="polite">
+    <h2 id="status"></h2><p id="message"></p>
+    <dl id="metadata"></dl>
+    <div class="actions">
+      <button id="check" class="text-button" data-t="check">Check confirmation</button>
+      <button id="save" class="text-button" data-t="save">Save receipt</button>
+      <button id="retry" class="text-button" data-t="retry" hidden>Retry original request</button>
+      <button id="new" class="text-button" data-t="new">New event</button>
+    </div>
+  </section>
+  <p class="notice" data-t="alpha">Alpha test chain: history may be reset. A record proves inclusion, not the truth, author or real-world time of an event.</p>
+  <details><summary data-t="verify">Verify a saved receipt</summary>
+    <p data-t="verifyHint">Open your receipt, enter the original event above, then compare its fingerprint and check the chain record.</p>
+    <input id="receipt" type="file" accept=".json,application/json" aria-label="Receipt JSON">
+    <button id="compare" class="text-button" data-t="compare">Compare event and verify</button>
+    <p id="comparison" aria-live="polite"></p>
+  </details>
+  <details><summary data-t="developers">For developers & AI agents</summary>
+    <p data-t="devHint">Send a salted SHA-256 commitment with a stable request ID. No API key is needed for this rate-limited public demo. Save the ID, salt and exact event bytes before sending; retry only the same ID and body.</p>
+    <pre><code>curl https://dapps.faravel.app/log/api/records \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: my-device-event-0001' \
+  -d '{"commitment":"0xYOUR_64_HEX_DIGITS"}'
+
+curl https://dapps.faravel.app/log/api/records/my-device-event-0001</code></pre>
+    <p data-t="formula">Commitment = SHA-256(UTF-8("Faravel Log v1\n") || 32 random salt bytes || exact UTF-8 event bytes). A new salt creates a new event, even for identical text. The API key exists only on the backend.</p>
+  </details>
+  <noscript>JavaScript is required. The public HTTP API also supports curl.</noscript>
+</main></body></html>

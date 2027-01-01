@@ -1,0 +1,11 @@
+LOG_LISTEN=127.0.0.1:8096
+LOG_ORIGIN=https://dapps.faravel.app
+LOG_BAAS_URL=https://blockchain.faravel.app
+# Fill only after separately approved deployment on the selected chain.
+LOG_CONTRACT=
+LOG_SHARED_SIGNER=
+LOG_CHAIN_ID=
+LOG_GENESIS_HASH=
+LOG_STATE=/var/lib/faravel-log
+LOG_DAILY_REGISTRATIONS=10
+LOG_RPC_DAILY_LIMIT=1000
